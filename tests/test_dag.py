@@ -25,7 +25,7 @@ def test_dag_imports():
 
 
 def test_config_symbols():
-    """Config must define the three required symbols."""
+    """Config must define the four stocks and the VOO benchmark."""
     import sys, os
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "airflow"))
 
@@ -40,7 +40,7 @@ def test_config_symbols():
         gcp_project_id="test-project",
         gcs_bucket_name="test-bucket",
     )
-    assert set(cfg.symbols) == {"AAPL", "TSLA", "SPY"}
+    assert set(cfg.symbols) == {"NVDA", "AAPL", "GOOGL", "TSLA", "VOO"}
 
 
 def test_config_defaults():

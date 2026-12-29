@@ -1,6 +1,10 @@
 # MarketIntel
 
-**A production-grade daily market data pipeline and dashboard — Alpha Vantage → GCS → BigQuery → dbt → Chart.js.**
+A daily stock data pipeline and dashboard. It collects prices for four tech stocks and an S&P 500 fund, cleans and tests them, and charts how they compare.
+
+![MarketIntel dashboard comparing NVDA, AAPL, GOOGL, TSLA and VOO](screenshots/dashboard.png)
+
+*Snapshot of the included dashboard: 100 trading days, November 2025 to March 2026.*
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.8-017CEE?style=flat-square&logo=apache-airflow&logoColor=white)
@@ -38,8 +42,6 @@ Airflow DAG `daily_market_pipeline` — 8 tasks, scheduled Mon–Fri at **21:00 
 ---
 
 ## Why This Architecture
-
-Most market dashboards are expensive SaaS tools or one-off scripts that break. MarketIntel is a fully orchestrated, idempotent ELT pipeline built with the same toolchain used in production data engineering — demonstrating end-to-end ownership from raw API ingestion to a queryable analytics mart and a rendered dashboard.
 
 Key decisions:
 - **GCS as a landing zone** — raw JSON is preserved before any transformation; Parquet in `curated/` decouples ingestion from loading
@@ -138,7 +140,7 @@ market-intel/
 **1. Clone and configure**
 ```bash
 git clone https://github.com/hanshalili/MarketIntel.git
-cd market-intel
+cd MarketIntel
 cp .env.example .env
 # Edit .env — fill in API key, GCP project, bucket name
 ```
@@ -198,16 +200,6 @@ open dashboard/index.html
 3. **Open vs Close** — dashed = open, solid = close, full 100-day history
 
 **KPI strip** — per ticker: latest open, close, cumulative return %, annualised volatility, drawdown.
-
----
-
-## Resume Bullets
-
-- Built an end-to-end daily market data pipeline (Alpha Vantage → GCS → BigQuery → dbt) orchestrated with Apache Airflow on Docker Compose, processing 500 rows/day across 5 tickers with full idempotency via `WRITE_TRUNCATE` partitioning
-- Designed a partitioned (by date), clustered (by symbol) BigQuery schema and dbt analytics mart computing SMA-20/50/200, 20-day annualised volatility, drawdown, and excess return vs VOO benchmark
-- Provisioned GCP infrastructure (GCS, BigQuery, IAM, service accounts) with Terraform following least-privilege principles; all secrets managed via environment variables with zero hardcoded credentials
-- Built a static market intelligence dashboard (Chart.js) generated from live BigQuery data, displaying close prices, cumulative returns, and open/close comparisons across NVDA, AAPL, GOOGL, TSLA, and VOO
-- Implemented idempotent pipeline steps using `WRITE_TRUNCATE` date partitioning, dbt deduplication logic, and Airflow retry with exponential backoff
 
 ---
 
