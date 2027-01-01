@@ -1,0 +1,6 @@
+symbol,name,is_benchmark
+NVDA,NVIDIA,false
+AAPL,Apple,false
+GOOGL,Alphabet,false
+TSLA,Tesla,false
+VOO,S&P 500 fund,true
