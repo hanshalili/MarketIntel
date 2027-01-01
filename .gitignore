@@ -1,73 +1,19 @@
-# ==============================================================================
-# .gitignore — Apple & Tesla Market Intelligence Pipeline
-# NEVER commit secrets, credentials, state files, or personal config.
-# ==============================================================================
-
-# ── Secrets & credentials ──────────────────────────────────────────────────────
-.env
-.env.*
-!.env.example
-
-# All JSON files are excluded by default (service account keys, etc.)
-# Only the BigQuery schema definitions are safe to commit.
-*.json
-!terraform/schemas/*.json
-
-# GCP service account key files (belt-and-suspenders)
-*service_account*.json
-*credentials*.json
-*keyfile*.json
-
-# All credential directories
-credentials/
-airflow/credentials/
-terraform/credentials/
-
-# ── Terraform ──────────────────────────────────────────────────────────────────
-terraform/.terraform/
-terraform/.terraform.lock.hcl
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/*.tfvars
-!terraform/*.tfvars.example
-
-# ── dbt ────────────────────────────────────────────────────────────────────────
-dbt/target/
-dbt/dbt_packages/
-dbt/logs/
-dbt/.user.yml
-
-# ── Airflow ────────────────────────────────────────────────────────────────────
-airflow/logs/
-airflow/plugins/
-
-# ── Python ─────────────────────────────────────────────────────────────────────
 __pycache__/
-*.py[cod]
-*.pyo
-*.egg-info/
-.venv/
-venv/
-env/
-dist/
-build/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
+.venv/
 
-# ── IDE & tools ────────────────────────────────────────────────────────────────
-.vscode/
-.idea/
-.cursor/
-.claude/
-*.swp
-*.swo
+# Keys
+.env
 
-# ── macOS ──────────────────────────────────────────────────────────────────────
-.DS_Store
-.AppleDouble
-.LSOverride
+# Written when it runs
+airflow/
+data/
+dbt/.user.yml
+dbt/logs/
+dbt/target/
+logs/
 
-# ── Local data ─────────────────────────────────────────────────────────────────
-/tmp/market_data/
-dashboard/dashboard.html
+# Terraform's own notes about your Google Cloud project
+.terraform/
+*.tfstate*

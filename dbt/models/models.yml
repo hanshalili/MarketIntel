@@ -1,0 +1,50 @@
+sources:
+  - name: marketintel
+    schema: "{{ target.schema }}"
+    tables:
+      - name: prices
+        description: Closing prices as they were traded. The pipeline writes this table.
+        columns:
+          - name: symbol
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: ref('stocks')
+                    field: symbol
+          - name: close
+            data_tests:
+              - not_null
+
+models:
+  - name: adjusted_prices
+    description: The same prices, corrected for stock splits. Dividends are not corrected for.
+
+  - name: daily_metrics
+    description: >
+      One row for each stock and trading day, from the first day on which every stock has a price.
+      Shares are written as fractions, so 0.05 means 5%.
+    columns:
+      - name: daily_return
+        description: Change since the trading day before.
+      - name: growth
+        description: Change since the first day in this table.
+      - name: growth_over_benchmark
+        description: Growth minus the growth of the S&P 500 fund.
+      - name: average_20
+        description: Average price of the last 20 trading days. Empty until there are 20.
+      - name: average_50
+        description: Average price of the last 50 trading days. Empty until there are 50.
+      - name: volatility
+        description: >
+          How much the price jumps around: the standard deviation of the last 20 daily returns,
+          scaled to a year of 252 trading days.
+      - name: drawdown
+        description: How far the price is below the highest one of the last 252 trading days.
+
+seeds:
+  - name: stocks
+    description: The stocks to follow, and which of them the others are compared with.
+  - name: splits
+    description: >
+      Stock splits, with the first day of trading at the new price. For a 4-for-1 split,
+      shares_for_one is 4.

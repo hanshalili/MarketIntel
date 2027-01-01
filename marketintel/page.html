@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MarketIntel, {{ days[-1] | written }}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #ffffff;
+        --text: #191919;
+        --quiet: #666666;
+        --hairline: #e5e5e5;
+        --stock-1: #257de0;
+        --stock-2: #f47230;
+        --stock-3: #00b894;
+        --stock-4: #f2a600;
+        --stock-5: #ee7fac;
+        --stock-6: #008a17;
+        --stock-7: #6a4ce2;
+        --stock-8: #ec4647;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #191919;
+          --text: #efefef;
+          --quiet: #9c9c9c;
+          --hairline: #333333;
+          --stock-1: #338ced;
+          --stock-2: #e76624;
+          --stock-3: #00a888;
+          --stock-4: #d28e05;
+          --stock-5: #e24d8b;
+          --stock-6: #0aac23;
+          --stock-7: #9887ef;
+          --stock-8: #eb6263;
+        }
+      }
+      body {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 48px 24px;
+        background: var(--page);
+        color: var(--text);
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      h1 { margin: 0; font-size: 32px; line-height: 1.2; text-wrap: balance; }
+      h2 { margin: 56px 0 0; font-size: 20px; }
+      h3 { margin: 0 0 8px; font-size: 16px; }
+      p { margin: 8px 0 0; }
+      .answer { font-size: 20px; }
+      .quiet, th { color: var(--quiet); font-weight: 400; }
+      .scroll { margin-top: 32px; overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      th, td { padding: 10px 0 10px 24px; border-bottom: 1px solid var(--hairline); text-align: right; }
+      th:first-child, td:first-child { padding-left: 0; text-align: left; }
+      .key { display: inline-block; width: 18px; margin-right: 8px; border-top: 3px solid var(--quiet); vertical-align: middle; }
+      .dashed { border-top-style: dashed; }
+      .keys span + span { margin-left: 24px; }
+      .growth { height: 400px; margin-top: 16px; }
+      .prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 32px; margin-top: 24px; }
+      .price { height: 200px; }
+      footer { margin-top: 56px; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h1>Did these stocks beat the S&amp;P 500?</h1>
+    <p class="answer">{{ answer }}</p>
+    <p class="quiet">
+      {{ days | length }} trading days, from {{ days[0] | written }} to {{ days[-1] | written }}.
+{% if is_sample %}
+      These are the sample prices that come with MarketIntel.
+{% endif %}
+    </p>
+
+    <div class="scroll">
+      <table>
+        <tr>
+          <th>Stock</th>
+          <th>Price</th>
+          <th>Last day</th>
+          <th>Since the start</th>
+          <th>Against the S&amp;P 500</th>
+          <th>Volatility</th>
+          <th>Below its high</th>
+        </tr>
+{% for stock in stocks %}
+        <tr>
+          <td><span class="key{{ ' dashed' if stock.is_benchmark }}" style="border-color: var({{ stock.color }})"></span>{{ stock.name }}</td>
+          <td>${{ "%.2f" | format(stock.close) }}</td>
+          <td>{{ "%+.1f%%" | format(100 * stock.daily_return) }}</td>
+          <td>{{ "%+.1f%%" | format(100 * stock.growth) }}</td>
+          <td>{{ "%+.1f points" | format(100 * stock.growth_over_benchmark) if not stock.is_benchmark }}</td>
+          <td>{{ "%.1f%%" | format(100 * stock.volatility) if stock.volatility is not none }}</td>
+          <td>{{ "%.1f%%" | format(-100 * stock.drawdown) }}</td>
+        </tr>
+{% endfor %}
+      </table>
+    </div>
+
+    <h2>Growth since {{ days[0] | written }}</h2>
+    <div class="growth">
+      <canvas role="img" aria-label="Growth of each stock. The newest numbers are in the table above."></canvas>
+    </div>
+
+    <h2>Each price with its averages</h2>
+    <p class="quiet keys">
+      <span><span class="key"></span>last 20 days</span>
+      <span><span class="key dashed"></span>last 50 days</span>
+    </p>
+    <div class="prices">
+{% for stock in stocks %}
+      <div>
+        <h3>{{ stock.name }}</h3>
+        <div class="price"><canvas role="img" aria-label="Price of {{ stock.name }}"></canvas></div>
+      </div>
+{% endfor %}
+    </div>
+
+    <footer class="quiet">
+      Closing prices from Alpha Vantage, corrected for stock splits but not for dividends. Volatility
+      is how much the price jumped around in the last 20 days, scaled to a year. Not investment advice.
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js"
+      integrity="sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      const { days, stocks } = {{ charts | tojson }};
+      const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const percent = (value, digits) => (value > 0 ? "+" : "") + (100 * value).toFixed(digits) + "%";
+      const dollars = (value, digits) => "$" + value.toFixed(digits);
+
+      Chart.defaults.color = color("--quiet");
+      Chart.defaults.borderColor = color("--hairline");
+      Chart.defaults.font.family = "system-ui, sans-serif";
+      Object.assign(Chart.defaults.plugins.tooltip, {
+        backgroundColor: color("--page"),
+        borderColor: color("--quiet"),
+        borderWidth: 1,
+        titleColor: color("--text"),
+        bodyColor: color("--text"),
+      });
+      // Marks the day that the numbers beside the pointer belong to.
+      Chart.register({
+        id: "pointerLine",
+        beforeDatasetsDraw({ ctx, chartArea, tooltip }) {
+          if (tooltip.opacity) {
+            ctx.fillStyle = color("--quiet");
+            ctx.fillRect(tooltip.caretX, chartArea.top, 1, chartArea.height);
+          }
+        },
+      });
+
+      const line = (label, data, name, isDashed) => ({
+        label,
+        data,
+        borderColor: color(name),
+        backgroundColor: color(name),
+        borderWidth: 2,
+        borderDash: isDashed ? [6, 4] : [],
+        pointRadius: 0,
+      });
+
+      function draw(canvas, lines, { format, digits, legend, dayLabels, valueLabels }) {
+        new Chart(canvas, {
+          type: "line",
+          data: { labels: days, datasets: lines },
+          options: {
+            animation: false,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: dayLabels, maxRotation: 0 } },
+              y: {
+                border: { display: false },
+                ticks: { maxTicksLimit: valueLabels, callback: (value) => format(value, 0) },
+              },
+            },
+            plugins: {
+              legend: { display: legend, align: "start", labels: { usePointStyle: true, pointStyle: "line" } },
+              tooltip: {
+                callbacks: { label: ({ parsed, dataset }) => " " + format(parsed.y, digits) + "  " + dataset.label },
+              },
+            },
+          },
+        });
+      }
+
+      draw(
+        document.querySelector(".growth canvas"),
+        stocks.map((stock) => line(stock.name, stock.growth, stock.color, stock.is_benchmark)),
+        { format: percent, digits: 1, legend: true, dayLabels: 7, valueLabels: 9 },
+      );
+      document.querySelectorAll(".price canvas").forEach((canvas, number) => {
+        const stock = stocks[number];
+        const lines = [
+          line("price", stock.price, stock.color),
+          line("last 20 days", stock.average_20, "--quiet"),
+          line("last 50 days", stock.average_50, "--quiet", true),
+        ];
+        draw(canvas, lines, { format: dollars, digits: 2, legend: false, dayLabels: 3, valueLabels: 5 });
+      });
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => location.reload());
+    </script>
+  </body>
+</html>
